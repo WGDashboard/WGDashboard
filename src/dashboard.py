@@ -20,7 +20,7 @@ from sqlalchemy import RowMapping
 from modules.Utilities import (
     RegexMatch, StringToBoolean, ValidateDNSAddress,
     GenerateWireguardPublicKey, GenerateWireguardPrivateKey,
-    RenderSandboxedTemplate
+    CheckPeerKey, RenderSandboxedTemplate
 )
 from packaging import version
 from modules.Email import EmailSender
@@ -1031,20 +1031,31 @@ def API_addPeers(configName):
                 return ResponseObject(status=status, message=message, data=addedPeers)
     
             else:
+                name = data.get("name", "")
+                private_key = data.get("private_key", "") or ""
+
+                if not isinstance(public_key, str) or (len(public_key) > 0 and not CheckPeerKey(public_key)):
+                    return ResponseObject(False, "Public key format is incorrect")
+                if not isinstance(private_key, str) or (len(private_key) > 0 and not CheckPeerKey(private_key)):
+                    return ResponseObject(False, "Private key format is incorrect")
                 if config.searchPeer(public_key)[0] is True:
                     return ResponseObject(False, f"This peer already exist")
-                name = data.get("name", "")
-                private_key = data.get("private_key", "")
 
                 if len(public_key) == 0:
                     if len(private_key) == 0:
-                        private_key = GenerateWireguardPrivateKey()[1]
-                        public_key = GenerateWireguardPublicKey(private_key)[1]
-                    else:
-                        public_key = GenerateWireguardPublicKey(private_key)[1]
+                        privateKeyStatus, generatedPrivateKey = GenerateWireguardPrivateKey()
+                        if not privateKeyStatus:
+                            return ResponseObject(False, "Generating peer private key failed")
+                        private_key = generatedPrivateKey
+                    publicKeyStatus, generatedPublicKey = GenerateWireguardPublicKey(private_key)
+                    if not publicKeyStatus:
+                        return ResponseObject(False, "Generating peer public key failed")
+                    public_key = generatedPublicKey
                 else:
                     if len(private_key) > 0:
-                        genPub = GenerateWireguardPublicKey(private_key)[1]
+                        publicKeyStatus, genPub = GenerateWireguardPublicKey(private_key)
+                        if not publicKeyStatus:
+                            return ResponseObject(False, "Private key format is incorrect")
                         # Check if provided pubkey match provided private key
                         if public_key != genPub:
                             return ResponseObject(False, "Provided Public Key does not match provided Private Key")
