@@ -36,7 +36,7 @@ export default {
 			this.data.public_key = this.keypair.publicKey;
 		},
 		testKey(key){
-			const reg = /^[A-Za-z0-9+/]{43}=?=?$/;
+			const reg = /^[A-Za-z0-9+/]{43}=$/;
 			return reg.test(key)
 		},
 		clearKeyPayload(){
