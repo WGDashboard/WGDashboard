@@ -36,28 +36,41 @@ export default {
 			this.data.public_key = this.keypair.publicKey;
 		},
 		testKey(key){
-			const reg = /^[A-Za-z0-9+/]{43}=?=?$/;
+			const reg = /^[A-Za-z0-9+/]{43}=$/;
 			return reg.test(key)
+		},
+		clearKeyPayload(){
+			this.data.private_key = "";
+			this.data.public_key = "";
 		},
 		checkMatching(){
 			try{
 				if(this.keypair.privateKey){
-					if(this.wgStore.checkWGKeyLength(this.keypair.privateKey)){
-						this.keypair.publicKey = window.wireguard.generatePublicKey(this.keypair.privateKey)
-						if (window.wireguard.generatePublicKey(this.keypair.privateKey)
-							!== this.keypair.publicKey){
-							this.error = true;
-							this.dashboardStore.newMessage("WGDashboard", "Private key does not match with the public key", "danger");
-						}else{
-							this.data.private_key = this.keypair.privateKey
-							this.data.public_key = this.keypair.publicKey
-						}
+					if(!this.wgStore.checkWGKeyLength(this.keypair.privateKey)){
+						this.error = true;
+						this.clearKeyPayload();
+						return;
 					}
+					const generatedPublicKey = window.wireguard.generatePublicKey(this.keypair.privateKey)
+					if (this.keypair.publicKey !== generatedPublicKey){
+						this.keypair.publicKey = generatedPublicKey
+					}
+					this.data.private_key = this.keypair.privateKey
+					this.data.public_key = generatedPublicKey
+				}else if(this.keypair.publicKey){
+					if(!this.wgStore.checkWGKeyLength(this.keypair.publicKey)){
+						this.error = true;
+						this.clearKeyPayload();
+						return;
+					}
+					this.data.private_key = "";
+					this.data.public_key = this.keypair.publicKey
+				}else{
+					this.clearKeyPayload();
 				}
 			}catch (e){
 				this.error = true;
-				this.data.private_key = "";
-				this.data.public_key = "";
+				this.clearKeyPayload();
 			}
 		}
 	},

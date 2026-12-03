@@ -79,7 +79,7 @@ export default {
 				}
 			}else{
 				let requireFields =
-					["allowed_ips", "private_key", "public_key", "endpoint_allowed_ip", "keepalive", "mtu"]
+					["allowed_ips", "public_key", "endpoint_allowed_ip", "keepalive", "mtu"]
 				requireFields.forEach(x => {
 					if (this.data[x].length === 0) status = false;
 				});
