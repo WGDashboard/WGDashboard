@@ -144,6 +144,22 @@ def test_add_peer_rejects_malformed_private_key_before_generating_public_key(cli
     assert config.added_peers == []
 
 
+def test_add_peer_rejects_mismatched_private_and_public_keys(client_and_config, dashboard_module, monkeypatch):
+    client, config = client_and_config
+    different_public_key = "AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+    monkeypatch.setattr(
+        dashboard_module,
+        "GenerateWireguardPublicKey",
+        lambda _private_key: (True, different_public_key)
+    )
+
+    response = add_peer(client, peer_payload(private_key=VALID_PRIVATE_KEY))
+
+    assert response.status_code == 200
+    assert response.get_json()["status"] is False
+    assert config.added_peers == []
+
+
 def test_add_peer_generates_key_pair_when_no_keys_are_provided(client_and_config, dashboard_module, monkeypatch):
     client, config = client_and_config
     generated_private_key = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
