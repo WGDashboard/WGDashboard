@@ -278,6 +278,7 @@ def auth_req():
                 f'{appPrefix}/api/getDashboardVersion', 
                 f'{appPrefix}/api/sharePeer/get', 
                 f'{appPrefix}/api/isTotpEnabled', 
+                f'{appPrefix}/api/clients/status',
                 f'{appPrefix}/api/locale',
                 f'{appPrefix}/api/oidc/providers',
                 f'{appPrefix}/api/oidc/authenticate',
@@ -1702,6 +1703,11 @@ def API_OIDC_Status():
 '''
 Client Controller
 '''
+
+@app.get(f'{APP_PREFIX}/api/clients/status')
+def API_Clients_Status():
+    return ResponseObject(data=DashboardConfig.GetConfig("Clients", "enable")[1])
+
 
 @app.get(f'{APP_PREFIX}/api/clients/toggleStatus')
 def API_Clients_ToggleStatus():
