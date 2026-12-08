@@ -119,8 +119,14 @@ export default {
 					     :class="{active: this.subMenuOpened}"
 					>
 						<a role="button" class="text-body"
+						   tabindex="0"
+						   :aria-label="GetLocale('Peer Actions')"
+						   aria-haspopup="true"
+						   :aria-expanded="this.subMenuOpened"
+						   @keydown.enter.prevent="this.subMenuOpened = true"
+						   @keydown.space.prevent="this.subMenuOpened = true"
 						   @click="this.subMenuOpened = true">
-							<h5 class="mb-0"><i class="bi bi-three-dots"></i></h5>
+							<h5 class="mb-0"><i class="bi bi-three-dots" aria-hidden="true"></i></h5>
 						</a>
 						<Transition name="slide-fade">
 							<PeerSettingsDropdown
