@@ -32,15 +32,16 @@ const togglePeer = (groupId, peerId) => {
 <template>
 	<ul class="dropdown-menu">
 		<li v-for="(group, groupId) in groups" >
-			<a role="button"
+			<button type="button"
 			   @click="togglePeer(groupId, Peer.id)"
+			   :aria-pressed="group.Peers.includes(Peer.id)"
 			   class="dropdown-item d-flex align-items-center">
-				<i class="bi bi-check-circle-fill" v-if="group.Peers.includes(Peer.id)"></i>
-				<i class="bi bi-circle" v-else></i>
+				<i class="bi bi-check-circle-fill" aria-hidden="true" v-if="group.Peers.includes(Peer.id)"></i>
+				<i class="bi bi-circle" aria-hidden="true" v-else></i>
 				<PeerTagBadge
 					class="ms-auto"
 					:BackgroundColor="group.BackgroundColor" :GroupName="group.GroupName" :Icon="'bi-' + group.Icon"></PeerTagBadge>
-			</a>
+			</button>
 		</li>
 	</ul>
 </template>

@@ -6,7 +6,7 @@ import PeerSettingsDropdownTool
 	from "@/components/configurationComponents/peerSettingsDropdownComponents/peerSettingsDropdownTool.vue";
 import PeerTagSelectDropdown
 	from "@/components/configurationComponents/peerSettingsDropdownComponents/peerTagSelectDropdown.vue";
-import {onMounted} from "vue";
+import {onMounted, nextTick} from "vue";
 
 export default {
 	name: "peerSettingsDropdown",
@@ -89,6 +89,16 @@ export default {
 				this.$emit("refresh")
 				this.allowAccessBtnDisabled = false
 			})
+		},
+		openDeleteConfirmation(){
+			this.confirmDelete = true
+			// The Delete item is removed by v-if, so move focus into the
+			// confirmation instead of losing it
+			nextTick(() => this.$refs.confirmDeleteNoBtn?.focus())
+		},
+		closeDeleteConfirmation(){
+			this.confirmDelete = false
+			nextTick(() => this.$refs.deleteBtn?.focus())
 		},
 		activateItem(event){
 			// Keyboard activation for the role="button" anchors below, which
@@ -205,7 +215,8 @@ export default {
 				</li>
 				<li>
 					<a class="dropdown-item d-flex fw-bold text-danger"
-					   @click="this.confirmDelete = true"
+					   ref="deleteBtn"
+					   @click="this.openDeleteConfirmation()"
 					   :class="{disabled: this.deleteBtnDisabled}"
 					   role="button" tabindex="0"
 					   @keydown.enter.prevent="activateItem"
@@ -230,7 +241,8 @@ export default {
 						</button>
 						<button
 							:disabled="this.deleteBtnDisabled"
-							@click="this.confirmDelete = false"
+							ref="confirmDeleteNoBtn"
+							@click="this.closeDeleteConfirmation()"
 							class="flex-grow-1 btn btn-sm bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle">
 							<LocaleText t="No"></LocaleText>
 						</button>

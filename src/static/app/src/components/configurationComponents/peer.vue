@@ -123,8 +123,8 @@ export default {
 						   :aria-label="GetLocale('Peer Actions')"
 						   aria-haspopup="true"
 						   :aria-expanded="this.subMenuOpened"
-						   @keydown.enter.prevent="this.subMenuOpened = true"
-						   @keydown.space.prevent="this.subMenuOpened = true"
+						   @keydown.enter.prevent="this.subMenuOpened = !this.subMenuOpened"
+						   @keydown.space.prevent="this.subMenuOpened = !this.subMenuOpened"
 						   @click="this.subMenuOpened = true">
 							<h5 class="mb-0"><i class="bi bi-three-dots" aria-hidden="true"></i></h5>
 						</a>
