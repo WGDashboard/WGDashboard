@@ -134,6 +134,16 @@ def test_add_peer_rejects_malformed_public_key_before_creating_peer(client_and_c
     assert config.added_peers == []
 
 
+def test_add_peer_rejects_public_key_with_trailing_newline(client_and_config):
+    client, config = client_and_config
+
+    response = add_peer(client, peer_payload(public_key=VALID_PUBLIC_KEY + "\n"))
+
+    assert response.status_code == 200
+    assert response.get_json()["status"] is False
+    assert config.added_peers == []
+
+
 def test_add_peer_rejects_malformed_private_key_before_generating_public_key(client_and_config):
     client, config = client_and_config
 
