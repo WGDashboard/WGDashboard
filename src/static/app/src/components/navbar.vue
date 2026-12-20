@@ -22,6 +22,8 @@ export default {
 			updateUrl: "",
 			openHelpModal: false,
 			openAgentModal: false,
+			isUnmounted: false,
+			configurationListInterval: undefined,
 		}
 	},
 	computed: {
@@ -47,9 +49,21 @@ export default {
 				console.log(`Failed to get update: ${res.message}`)
 			}
 		})
-		this.wireguardConfigurationsStore.ConfigurationListInterval = setInterval(() => {
+		// mounted() is async: the navbar can be unmounted (for example after a
+		// redirect to /signin) before we get here, so do not start polling then
+		if (this.isUnmounted) return
+		clearInterval(this.wireguardConfigurationsStore.ConfigurationListInterval)
+		this.configurationListInterval = setInterval(() => {
 			this.wireguardConfigurationsStore.getConfigurations()
 		}, 10000)
+		this.wireguardConfigurationsStore.ConfigurationListInterval = this.configurationListInterval
+	},
+	beforeUnmount() {
+		this.isUnmounted = true
+		clearInterval(this.configurationListInterval)
+		if (this.wireguardConfigurationsStore.ConfigurationListInterval === this.configurationListInterval){
+			this.wireguardConfigurationsStore.ConfigurationListInterval = undefined
+		}
 	}
 }
 </script>
