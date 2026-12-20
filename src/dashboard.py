@@ -454,6 +454,12 @@ def API_addWireguardConfiguration():
     if data.get("Protocol") not in ProtocolsEnabled():
         return ResponseObject(False, "Please provide a valid protocol: wg / awg.")
 
+    # The name becomes a file name and an interface name passed to wg / wg-quick
+    name = data['ConfigurationName']
+    if not isinstance(name, str) or name in ['.', '..'] or not re.fullmatch(r'[a-zA-Z0-9_=+.\-]{1,15}', name):
+        return ResponseObject(False, "Configuration name is either too long or contains an illegal character",
+                              "ConfigurationName")
+
     # Check duplicate names, ports, address
     for i in WireguardConfigurations.values():
         if i.Name == data['ConfigurationName']:

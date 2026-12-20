@@ -235,11 +235,12 @@ class DashboardClients:
                 return True, self.DashboardClientsTOTP.GenerateToken(existingClient.get("ClientID"))
         return False, "Email or Password is incorrect"
     
-    def SignIn_GetTotp(self, Token: str, UserProvidedTotp: str = None) -> tuple[bool, str] or tuple[bool, None, str]:
+    def SignIn_GetTotp(self, Token: str, ClientID: str, UserProvidedTotp: str = None) -> tuple[bool, str] or tuple[bool, None, str]:
         status, data = self.DashboardClientsTOTP.GetTotp(Token)
         
-        if not status:
-            return False, "TOTP Token is invalid"    
+        # The token must belong to the client who passed the password step in this session
+        if not status or not ClientID or data.get('ClientID') != ClientID:
+            return False, "TOTP Token is invalid"
         if UserProvidedTotp is None:
             if data.get('TotpKeyVerified') is None:
                 return True, pyotp.totp.TOTP(data.get('TotpKey')).provisioning_uri(name=data.get('Email'),

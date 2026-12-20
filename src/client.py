@@ -172,7 +172,7 @@ def createClientBlueprint(wireguardConfigurations: dict[WireguardConfiguration],
         if not token:
             return ResponseObject(False, "Please provide TOTP token")
         
-        status, msg = dashboardClients.SignIn_GetTotp(token)
+        status, msg = dashboardClients.SignIn_GetTotp(token, session.get('ClientID'))
         return ResponseObject(status, msg)
 
     @client.post(f'{prefix}/api/signin/totp')
@@ -182,7 +182,7 @@ def createClientBlueprint(wireguardConfigurations: dict[WireguardConfiguration],
         userProvidedTotp = data.get('UserProvidedTOTP', None)
         if not all([token, userProvidedTotp]):
             return ResponseObject(False, "Please fill in all fields")
-        status, msg = dashboardClients.SignIn_GetTotp(token, userProvidedTotp)
+        status, msg = dashboardClients.SignIn_GetTotp(token, session.get('ClientID'), userProvidedTotp)
         if status:
             if session.get('Email') is None:
                 return ResponseObject(False, "Sign in status is invalid", status_code=401)

@@ -9,6 +9,7 @@ import requests
 from pydantic import BaseModel, field_serializer
 import sqlalchemy as db
 from .DatabaseConnection import ConnectionString
+from .Utilities import CheckRequestTarget
 from flask import current_app
 
 WebHookActions = ['peer_created', 'peer_deleted', 'peer_updated']
@@ -143,6 +144,10 @@ class DashboardWebHooks:
                 'application/json', 'application/x-www-form-urlencoded'
             ]:
                 return False, "Content Type is invalid"
+
+            allowed, reason = CheckRequestTarget(webHook.PayloadURL)
+            if not allowed:
+                return False, reason
             
             
             with self.engine.begin() as conn:
@@ -269,13 +274,21 @@ class WebHookSession:
                         self.data[key] = json.dumps(self.data[key])
                 reqData = urllib.parse.urlencode(self.data)
             try:
+                # Checked on every attempt, so saved webhooks and changed DNS records are covered
+                allowed, reason = CheckRequestTarget(self.webHook.PayloadURL)
+                if not allowed:
+                    self.UpdateSessionLog(1, f"Attempt #{i + 1}/5. Request refused. Reason: {reason}")
+                    break
                 req = requests.post(
-                    self.webHook.PayloadURL, headers=headerDictionary, timeout=10, data=reqData, verify=self.webHook.VerifySSL
+                    self.webHook.PayloadURL, headers=headerDictionary, timeout=10, data=reqData, verify=self.webHook.VerifySSL,
+                    allow_redirects=False
                 )
                 req.raise_for_status()
+                if req.is_redirect:
+                    raise requests.exceptions.RequestException("Redirects are not followed")
                 success = True
                 self.UpdateSessionLog(0, "Webhook request finished")
-                self.UpdateSessionLog(0, json.dumps({"returned_data": req.text}))
+                self.UpdateSessionLog(0, json.dumps({"status_code": req.status_code}))
                 self.UpdateStatus(0)
                 break
             except requests.exceptions.RequestException as e:

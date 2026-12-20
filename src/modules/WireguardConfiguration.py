@@ -84,6 +84,7 @@ class WireguardConfiguration:
             else:
                 self.createDatabase()
 
+            self.__fillEmptyTrafficCounters()
             self.__parseConfigurationFile()
             self.__initPeersList()
         else:
@@ -337,6 +338,16 @@ class WireguardConfiguration:
 
         self.metadata.create_all(self.engine)
 
+    def __fillEmptyTrafficCounters(self):
+        # A NULL counter breaks every sum made with it, so repair rows left that way
+        with self.engine.begin() as conn:
+            for table in [self.peersTable, self.peersRestrictedTable]:
+                for column in ['total_receive', 'total_sent', 'total_data',
+                               'cumu_receive', 'cumu_sent', 'cumu_data']:
+                    conn.execute(
+                        table.update().values({column: 0}).where(table.c[column].is_(None))
+                    )
+
     def __dumpDatabase(self):
         with self.engine.connect() as conn:
             tables = [self.peersTable, self.peersRestrictedTable, self.peersTransferTable, self.peersDeletedTable]
@@ -587,7 +598,7 @@ class WireguardConfiguration:
                 if presharedKeyExist:
                     os.remove(uid)
 
-            command = [f"{self.Protocol}-quick", "save", self.Name]
+            command = [f"{self.Protocol}-quick", "save", self.configPath]
             subprocess.check_output(command, stderr=subprocess.STDOUT)
 
             self.getPeers()
@@ -720,8 +731,8 @@ class WireguardConfiguration:
                     AllPeerShareLinks.updateLinkExpireDate(shareLink.ShareID, datetime.now())
                 if found:
                     try:
-                        subprocess.check_output(f"{self.Protocol} set {self.Name} peer {pf.id} remove",
-                                                shell=True, stderr=subprocess.STDOUT)
+                        subprocess.check_output([self.Protocol, "set", self.Name, "peer", pf.id, "remove"],
+                                        stderr=subprocess.STDOUT)
                         conn.execute(
                             self.peersTable.delete().where(
                                 self.peersTable.columns.id == pf.id
@@ -751,7 +762,7 @@ class WireguardConfiguration:
 
     def __wgSave(self) -> tuple[bool, str] | tuple[bool, None]:
         try:
-            command = [f"{self.Protocol}-quick", "save", self.Name]
+            command = [f"{self.Protocol}-quick", "save", self.configPath]
             subprocess.check_output(command, stderr=subprocess.STDOUT)
 
             return True, None
@@ -819,12 +830,12 @@ class WireguardConfiguration:
                         )
                     ).mappings().fetchone()
                     if cur_i is not None:
-                        total_sent = cur_i['total_sent']
-                        total_receive = cur_i['total_receive']
+                        total_sent = cur_i['total_sent'] or 0
+                        total_receive = cur_i['total_receive'] or 0
                         cur_total_sent = float(data_usage[i][2]) / (1024 ** 3)
                         cur_total_receive = float(data_usage[i][1]) / (1024 ** 3)
-                        cumulative_receive = cur_i['cumu_receive'] + total_receive
-                        cumulative_sent = cur_i['cumu_sent'] + total_sent
+                        cumulative_receive = (cur_i['cumu_receive'] or 0) + total_receive
+                        cumulative_sent = (cur_i['cumu_sent'] or 0) + total_sent
                         if (total_sent * 0.999 ) <= cur_total_sent and (total_receive * 0.999) <= cur_total_receive: # An accuracy of 1K ppm is sufficient
                             total_sent = cur_total_sent
                             total_receive = cur_total_receive
@@ -882,7 +893,7 @@ class WireguardConfiguration:
         self.getStatus()
         if self.Status:
             try:
-                command = [f"{self.Protocol}-quick", "down", self.Name]
+                command = [f"{self.Protocol}-quick", "down", self.configPath]
                 check = subprocess.check_output(command, stderr=subprocess.STDOUT)
 
                 self.removeAutostart()
@@ -890,7 +901,7 @@ class WireguardConfiguration:
                 return False, str(exc.output.strip().decode("utf-8"))
         else:
             try:
-                command = [f"{self.Protocol}-quick", "up", self.Name]
+                command = [f"{self.Protocol}-quick", "up", self.configPath]
                 check = subprocess.check_output(command, stderr=subprocess.STDOUT)
 
                 self.addAutostart()

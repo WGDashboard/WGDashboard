@@ -318,7 +318,7 @@ class AmneziaConfiguration(WireguardConfiguration):
                 if presharedKeyExist:
                     os.remove(uid)
 
-            command = [f"{self.Protocol}-quick", "save", self.Name]
+            command = [f"{self.Protocol}-quick", "save", self.configPath]
             subprocess.check_output(command, stderr=subprocess.STDOUT)
 
             self.getPeers()
