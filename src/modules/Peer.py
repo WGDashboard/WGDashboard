@@ -12,7 +12,7 @@ from .PeerJob import PeerJob
 from  flask import current_app
 from .PeerShareLink import PeerShareLink
 from .Utilities import GenerateWireguardPublicKey, CheckAddress, ValidateDNSAddress, \
-    RenderSandboxedTemplate
+    RenderSandboxedTemplate, FindTakenAllowedIP
 
 
 class Peer:
@@ -23,16 +23,16 @@ class Peer:
         self.DNS = tableData["DNS"]
         self.endpoint_allowed_ip = tableData["endpoint_allowed_ip"]
         self.name = tableData["name"]
-        self.total_receive = tableData["total_receive"]
-        self.total_sent = tableData["total_sent"]
-        self.total_data = tableData["total_data"]
+        self.total_receive = tableData["total_receive"] or 0
+        self.total_sent = tableData["total_sent"] or 0
+        self.total_data = tableData["total_data"] or 0
         self.endpoint = tableData["endpoint"]
         self.status = tableData["status"]
         self.latest_handshake = tableData["latest_handshake"]
         self.allowed_ip = tableData["allowed_ip"]
-        self.cumu_receive = tableData["cumu_receive"]
-        self.cumu_sent = tableData["cumu_sent"]
-        self.cumu_data = tableData["cumu_data"]
+        self.cumu_receive = tableData["cumu_receive"] or 0
+        self.cumu_sent = tableData["cumu_sent"] or 0
+        self.cumu_data = tableData["cumu_data"] or 0
         self.mtu = tableData["mtu"]
         self.keepalive = tableData["keepalive"]
         self.notes = tableData.get("notes", "")
@@ -69,21 +69,11 @@ class Peer:
         if not CheckAddress(endpoint_allowed_ip):
             return False, f"Endpoint Allowed IPs format is incorrect"
 
-        peers = []
-        for peer in self.configuration.getPeersList():
-            # Make sure to exclude your own data when updating since its not really relevant
-            if peer.id == self.id:
-                continue
-            peers.append(peer)
-
-        used_allowed_ips = []
-        for peer in peers:
-            ips = peer.allowed_ip.split(',')
-            ips = [ip.strip() for ip in ips]
-            used_allowed_ips.append(ips)
-
-        if allowed_ip in used_allowed_ips:
-            return False, "Allowed IP already taken by another peer"
+        if allowed_ip.replace(" ", "") != self.allowed_ip.replace(" ", ""):
+            otherPeers = self.configuration.getPeersList() + self.configuration.getRestrictedPeersList()
+            takenIP = FindTakenAllowedIP(allowed_ip, [p.allowed_ip for p in otherPeers if p.id != self.id])
+            if takenIP:
+                return False, f"Allowed IP {takenIP} already taken by another peer"
 
         if not ValidateDNSAddress(dns_addresses):
             return False, f"DNS IP-Address or FQDN is incorrect"
@@ -127,7 +117,7 @@ class Peer:
                 current_app.logger.error("Update peer failed when updating Allowed IPs")
                 return False, "Internal server error"
 
-            command = [f"{self.configuration.Protocol}-quick", "save", self.configuration.Name]
+            command = [f"{self.configuration.Protocol}-quick", "save", self.configuration.configPath]
             saveConfig = subprocess.check_output(command, stderr=subprocess.STDOUT)
 
             if f"wg showconf {self.configuration.Name}" not in saveConfig.decode().strip('\n'):

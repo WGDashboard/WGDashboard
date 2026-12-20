@@ -435,6 +435,14 @@ _compileFrontend(){
         return 1
     fi
 
+    # mktemp -d creates the staging directory as mode 0700; the service (often running as
+    # a non-root user, see #1062) needs to read these files after the swap below.
+    if ! chmod -R 755 "$staging_root"; then
+        printf "[WGDashboard] %s Could not set permissions on the new frontend bundle.\n" "$heavy_crossmark"
+        rm -rf "$staging_root"
+        return 1
+    fi
+
     if [[ -e "$live_dir" ]] && ! mv "$live_dir" "$backup_dir"; then
         printf "[WGDashboard] %s Could not preserve the current frontend bundle.\n" "$heavy_crossmark"
         rm -rf "$staging_root"

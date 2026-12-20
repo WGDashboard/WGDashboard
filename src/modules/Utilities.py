@@ -117,6 +117,22 @@ def CheckRequestTarget(url: str) -> tuple[bool, str | None]:
         return False, "URL host could not be resolved"
     return True, None
 
+def FindTakenAllowedIP(allowedIPs: str, otherPeersAllowedIPs: list[str]) -> str | None:
+    """
+    Return the first entry of allowedIPs that another peer already has, or None.
+    Only identical networks count: WireGuard moves an identical entry from one peer to
+    the other, while a narrower network inside a wider one is valid routing.
+    """
+    def networks(value):
+        for entry in (value or '').split(','):
+            try:
+                yield ipaddress.ip_network(entry.strip(), strict=False)
+            except ValueError:
+                continue
+
+    taken = {network for value in otherPeersAllowedIPs for network in networks(value)}
+    return next((str(network) for network in networks(allowedIPs) if network in taken), None)
+
 def GenerateWireguardPublicKey(privateKey: str) -> tuple[bool, str] | tuple[bool, None]:
     try:
         publicKey = subprocess.check_output(["wg", "pubkey"], input=privateKey.encode(),

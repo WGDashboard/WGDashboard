@@ -7,7 +7,7 @@ import uuid
 
 from flask import current_app
 from .Peer import Peer
-from .Utilities import CheckAddress, ValidateDNSAddress, GenerateWireguardPublicKey
+from .Utilities import CheckAddress, ValidateDNSAddress, GenerateWireguardPublicKey, FindTakenAllowedIP
 
 
 class AmneziaPeer(Peer):
@@ -32,21 +32,11 @@ class AmneziaPeer(Peer):
         if not CheckAddress(endpoint_allowed_ip):
             return False, f"Endpoint Allowed IPs format is incorrect"
 
-        peers = []
-        for peer in self.configuration.getPeersList():
-            # Make sure to exclude your own data when updating since its not really relevant
-            if peer.id != self.id:
-                continue
-            peers.append(peer)
-
-        used_allowed_ips = []
-        for peer in peers:
-            ips = peer.allowed_ip.split(',')
-            ips = [ip.strip() for ip in ips]
-            used_allowed_ips.append(ips)
-
-        if allowed_ip in used_allowed_ips:
-            return False, "Allowed IP already taken by another peer"
+        if allowed_ip.replace(" ", "") != self.allowed_ip.replace(" ", ""):
+            otherPeers = self.configuration.getPeersList() + self.configuration.getRestrictedPeersList()
+            takenIP = FindTakenAllowedIP(allowed_ip, [p.allowed_ip for p in otherPeers if p.id != self.id])
+            if takenIP:
+                return False, f"Allowed IP {takenIP} already taken by another peer"
 
         if not ValidateDNSAddress(dns_addresses):
             return False, f"DNS IP-Address or FQDN is incorrect"
@@ -92,7 +82,7 @@ class AmneziaPeer(Peer):
                 current_app.logger.error(f"Update peer failed when updating Allowed IPs.\nInput: {newAllowedIPs}\nOutput: {output}")
                 return False, "Internal server error"
 
-            command = [f"{self.configuration.Protocol}-quick", "save", self.configuration.Name]
+            command = [f"{self.configuration.Protocol}-quick", "save", self.configuration.configPath]
             saveConfig = subprocess.check_output(command, stderr=subprocess.STDOUT)
 
             if f"wg showconf {self.configuration.Name}" not in saveConfig.decode().strip('\n'):
