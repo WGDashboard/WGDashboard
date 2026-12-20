@@ -338,7 +338,7 @@ def API_OIDC_Authenticate():
     if not status:
         return ResponseObject(False, "OIDC Authentication Failed. Reason: " + data)
     session['role'] = 'admin'
-    authToken = hashlib.sha256(f'${data['sid']}{datetime.now()}{app.secret_key}'.encode()).hexdigest()
+    authToken = hashlib.sha256(f'${data.get('sid') or data['sub']}{datetime.now()}{app.secret_key}'.encode()).hexdigest()
     session['username'] = authToken
     session['signInMethod'] = 'OIDC'
     session['signInPayload'] = {
