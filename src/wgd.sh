@@ -162,7 +162,7 @@ _installPythonVenv(){
     else
         case "$OS" in
             ubuntu|debian|raspbian)
-                { sudo apt-get update; sudo apt-get install ${pythonExecutable}-venv; } &>> ./log/install.txt
+                { sudo apt-get update; sudo apt-get install -y ${pythonExecutable}-venv; } &>> ./log/install.txt
             ;;
         esac
     fi
@@ -179,7 +179,7 @@ _installPythonVenv(){
 _installPythonPip(){
     _logSection "Installing Python Pip"
 
-    if ! $pythonExecutable -m pip -h > /dev/null 2>&1
+    if ! $pythonExecutable -m pip -h > /dev/null 2>&1 && ! $pythonExecutable -m ensurepip --version > /dev/null 2>&1
     then
         printf "[WGDashboard] %s Installing Python Package Manager (PIP)\n" "$install"
         case "$OS" in
@@ -187,7 +187,7 @@ _installPythonPip(){
                 if [ "$pythonExecutable" = "python3" ]; then
                     { sudo apt update ; sudo apt-get install -y python3-pip; printf "\n\n"; } &>> ./log/install.txt
                 else
-                    { sudo apt update ; sudo apt-get install -y ${pythonExecutable}-distutil python3-pip; printf "\n\n"; } &>> ./log/install.txt
+                    { sudo apt update ; sudo apt-get install -y python3-pip; printf "\n\n"; } &>> ./log/install.txt
                 fi
             ;;
             centos|fedora|redhat|rhel|almalinux|rocky)
@@ -209,7 +209,7 @@ _installPythonPip(){
         esac
     fi
 
-    if ! $pythonExecutable -m pip -h > /dev/null 2>&1
+    if ! $pythonExecutable -m pip -h > /dev/null 2>&1 && ! $pythonExecutable -m ensurepip --version > /dev/null 2>&1
     then
         printf "[WGDashboard] %s Python Package Manager (PIP) is still not installed, halting script now.\n" "$heavy_crossmark"
         printf "%s\n" "$helpMsg"
