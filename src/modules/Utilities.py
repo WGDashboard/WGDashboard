@@ -70,7 +70,7 @@ def CheckAddress(ips_str: str) -> bool:
     return True
 
 def CheckPeerKey(peer_key: str) -> bool:
-    return re.match(r"^[A-Za-z0-9+/]{43}=$", peer_key)
+    return re.fullmatch(r"[A-Za-z0-9+/]{43}=", peer_key) is not None
 
 def ValidateDNSAddress(addresses_str: str) -> tuple[bool, str | None]:
     if len(addresses_str) == 0:
