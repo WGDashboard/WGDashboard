@@ -16,6 +16,7 @@ export default {
 		const store = DashboardConfigurationStore()
 		let theme = "dark"
 		let totpEnabled = false;
+		let clientsEnabled = true;
 		let version = undefined;
 		if (!store.IsElectronApp){
 			await Promise.all([
@@ -25,13 +26,16 @@ export default {
 				fetchGet("/api/isTotpEnabled", {}, (res) => {
 					totpEnabled = res.data
 				}),
+				fetchGet("/api/clients/status", {}, (res) => {
+					clientsEnabled = res.data
+				}),
 				fetchGet("/api/getDashboardVersion", {}, (res) => {
 					version = res.data
 				})
 			]);
 		}
 		store.removeActiveCrossServer();
-		return {store, theme, totpEnabled, version}
+		return {store, theme, totpEnabled, clientsEnabled, version}
 	},
 	data(){
 		return {
@@ -197,7 +201,7 @@ export default {
 				   class="text-decoration-none text-body"
 				   target="_blank"><strong>WGDashboard</strong></a>
 			</small>
-			<a href="./client" target="_blank"
+			<a v-if="clientsEnabled" href="./client" target="_blank"
 			   class="text-decoration-none ms-auto text-body"
 			   style="white-space: nowrap">
 				<small><i class="bi bi-box-arrow-up-right me-1"></i>
