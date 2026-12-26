@@ -631,6 +631,8 @@ class WireguardConfiguration:
                 )
                 restrictedPeer = conn.execute(stmt).mappings().fetchone()
                 if restrictedPeer is not None:
+                    if conn.execute(self.peersTable.select().where(self.peersTable.columns.id == i)).fetchone():
+                        return False, f"Peer {i} already has access. Delete it first to bring back the restricted one"
                     conn.execute(
                         self.peersTable.insert().from_select(
                             [c.name for c in self.peersTable.columns],
