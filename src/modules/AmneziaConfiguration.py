@@ -255,7 +255,7 @@ class AmneziaConfiguration(WireguardConfiguration):
                                     )
                                 self.Peers.append(AmneziaPeer(tempPeer, self))
                 except Exception as e:
-                    current_app.logger.error(f"{self.Name} getPeers() Error", e)
+                    current_app.logger.error(f"{self.Name} getPeers() Error", exc_info=e)
         else:
             with self.engine.connect() as conn:
                 existingPeers = conn.execute(self.peersTable.select()).mappings().fetchall()

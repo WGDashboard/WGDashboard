@@ -71,7 +71,7 @@ class DashboardOIDC:
                 if not all([tokens.get('access_token'), tokens.get('id_token')]):
                     return False, tokens.get('error_description', None)
             except Exception as e:
-                current_app.logger.error("Verify token failed", e)
+                current_app.logger.error("Verify token failed", exc_info=e)
                 return False, str(e)
             
             access_token = tokens.get('access_token')
@@ -101,7 +101,7 @@ class DashboardOIDC:
             print(payload)
             return True, payload
         except Exception as e:
-            current_app.logger.error('Read OIDC file failed. Reason: ' + str(e), provider, code, redirect_uri)
+            current_app.logger.error('Read OIDC file failed. Reason: ' + str(e), exc_info=e)
             return False, str(e)
     
     def GetProviderConfiguration(self, provider_name):
