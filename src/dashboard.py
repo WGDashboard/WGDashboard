@@ -1037,8 +1037,6 @@ def API_addPeers(configName):
                 return ResponseObject(status=status, message=message, data=addedPeers)
     
             else:
-                if config.searchPeer(public_key)[0] is True:
-                    return ResponseObject(False, f"This peer already exist")
                 name = data.get("name", "")
                 private_key = data.get("private_key", "")
 
@@ -1054,6 +1052,10 @@ def API_addPeers(configName):
                         # Check if provided pubkey match provided private key
                         if public_key != genPub:
                             return ResponseObject(False, "Provided Public Key does not match provided Private Key")
+                if config.searchPeer(public_key)[0] is True:
+                    return ResponseObject(False, f"This peer already exist")
+                if any(p.id == public_key for p in config.getRestrictedPeersList()):
+                    return ResponseObject(False, "This peer already exist and its access is restricted")
                 if len(allowed_ips) == 0:
                     if ipStatus:
                         for subnet in availableIps.keys():
