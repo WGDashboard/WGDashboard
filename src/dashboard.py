@@ -212,11 +212,14 @@ WireguardConfigurations: dict[str, WireguardConfiguration] = {}
 CONFIGURATION_PATH = os.getenv('CONFIGURATION_PATH', '.')
 
 app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 5206928
-app.secret_key = secrets.token_urlsafe(32)
 app.json = CustomJsonEncoder(app)
 with app.app_context():
     SystemStatus = SystemStatus()
     DashboardConfig = DashboardConfig()
+    app.secret_key = DashboardConfig.GetConfig("Server", "session_secret")[1]
+    app.permanent_session_lifetime = timedelta(
+        hours=int(DashboardConfig.GetConfig("Server", "session_lifetime_hours")[1])
+    )
     EmailSender = EmailSender(DashboardConfig)
     AllPeerShareLinks: PeerShareLinks = PeerShareLinks(DashboardConfig, WireguardConfigurations)
     AllPeerJobs: PeerJobs = PeerJobs(DashboardConfig, WireguardConfigurations, AllPeerShareLinks)
@@ -314,6 +317,20 @@ def API_ValidateAuthentication():
             return ResponseObject(False, "Invalid authentication.")
     return ResponseObject(True)
 
+def _set_authentication_cookie(response, token, persistent=False):
+    max_age = None
+    if persistent:
+        max_age = int(DashboardConfig.GetConfig("Server", "session_lifetime_hours")[1]) * 60 * 60
+    response.set_cookie(
+        "authToken",
+        token,
+        max_age=max_age,
+        httponly=True,
+        samesite="Lax",
+        secure=request.is_secure,
+    )
+
+
 @app.get(f'{APP_PREFIX}/api/requireAuthentication')
 def API_RequireAuthentication():
     return ResponseObject(data=DashboardConfig.GetConfig("Server", "auth_req")[1])
@@ -361,7 +378,7 @@ def API_AuthenticateLogin():
         session['role'] = 'admin'
         session['username'] = authToken
         resp = ResponseObject(True, DashboardConfig.GetConfig("Other", "welcome_session")[1])
-        resp.set_cookie("authToken", authToken)
+        _set_authentication_cookie(resp, authToken, persistent=True)
         session.permanent = True
         return resp
     valid = bcrypt.checkpw(data['password'].encode("utf-8"),
@@ -379,12 +396,14 @@ def API_AuthenticateLogin():
             and ((totpEnabled and totpValid) or not totpEnabled)
     ):
         authToken = hashlib.sha256(f"{data['username']}{datetime.now()}".encode()).hexdigest()
+        trustDevice = data.get("trust_device") is True
+        persistentSession = trustDevice or not totpEnabled
         session['role'] = 'admin'
         session['username'] = authToken
         session['signInMethod'] = 'local'
+        session.permanent = persistentSession
         resp = ResponseObject(True, DashboardConfig.GetConfig("Other", "welcome_session")[1])
-        resp.set_cookie("authToken", authToken)
-        session.permanent = True
+        _set_authentication_cookie(resp, authToken, persistent=persistentSession)
         DashboardLogger.log(str(request.url), str(request.remote_addr), Message=f"Login success: {data['username']}")
         return resp
     DashboardLogger.log(str(request.url), str(request.remote_addr), Message=f"Login failed: {data['username']}")
@@ -735,6 +754,8 @@ def API_updateDashboardConfigurationItem():
             WireguardConfigurations.clear()
             WireguardConfigurations.clear()
             InitWireguardConfigurationsList()
+        if data['key'] == 'session_lifetime_hours':
+            app.permanent_session_lifetime = timedelta(hours=int(data['value']))
     return ResponseObject(True, data=DashboardConfig.GetConfig(data["section"], data["key"])[1])
 
 @app.get(f'{APP_PREFIX}/api/getDashboardAPIKeys')
